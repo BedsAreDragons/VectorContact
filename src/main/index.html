@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Triangle Map from fixes.txt</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        html, body, #map {
+            height: 100%;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+
+<!-- Include JS points generated from fixes.txt -->
+<script src="points.js"></script>
+
+<script>
+const map = L.map("map", {
+    zoomControl: false,
+    attributionControl: false
+}).setView([43, 15], 6);
+
+// OpenStreetMap tiles
+L.tileLayer("https://{s}.tile.openstasdreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19
+}).addTo(map);
+
+// DMS → Decimal converter
+function dmsToDecimal(dms) {
+    const dir = dms[0];
+    const parts = dms.substring(1).split(".");
+    const deg = parseFloat(parts[0]);
+    const min = parseFloat(parts[1]);
+    const sec = parseFloat(parts[2] + "." + parts[3]);
+    let dec = deg + min/60 + sec/3600;
+    if (dir === "S" || dir === "W") dec *= -1;
+    return dec;
+}
+
+// Triangle icon
+const triangleIcon = L.icon({
+    iconUrl: "triangle.png",
+    iconSize: [30, 30],
+    iconAnchor: [15, 15]
+});
+
+const coords = [];
+
+// Add markers
+points.forEach(p => {
+    const lat = dmsToDecimal(p.lat);
+    const lon = dmsToDecimal(p.lon);
+    coords.push([lat, lon]);
+
+    L.marker([lat, lon], {icon: triangleIcon})
+        .addTo(map)
+        .bindTooltip(p.name, {permanent: true, direction: "top", offset:[0,-8]});
+});
+
+// Fit map to all points
+map.fitBounds(coords, {padding: [50,50]});
+</script>
+</body>
+</html>
